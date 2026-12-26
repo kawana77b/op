@@ -9,7 +9,6 @@ repository = "https://github.com/kawana77b/op"
 readme = "README.md"
 keywords = ["open", "explorer"]
 categories = ["command-line-utilities"]
-autotests = false
 rust-version = "1.85"
 include = ["/Cargo.toml", "/LICENSE", "/README.md", "/src/**"]
 
@@ -21,9 +20,18 @@ bench = false
 [dependencies]
 anyhow = "1.0.105"
 clap = { version = "4.6.10", features = ["derive"] }
-http = "1.6.0"
 strum = "0.28"
 strum_macros = "0.28"
+
+# Keep the same version as anstyle-query (a dependency of clap) to avoid building it twice
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.101", features = [
+  "Win32_Foundation",
+  "Win32_System_Com",
+  "Win32_System_Registry",
+  "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
+] }
 
 [profile.release]
 opt-level = "z"

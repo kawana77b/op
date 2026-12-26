@@ -19,9 +19,9 @@ jobs:
 
       - name: Test
         run: |
-          cargo test --release
+          cargo test --release --locked
           rm -rf target
 
-      - run: cargo publish --token ${CRATES_TOKEN}
+      - run: cargo publish --locked --token ${CRATES_TOKEN}
         env:
           CRATES_TOKEN: ${{ secrets.CRATES_TOKEN }}

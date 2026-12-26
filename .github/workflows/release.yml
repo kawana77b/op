@@ -40,7 +40,7 @@ jobs:
 
       - name: Test
         run: |
-          cargo test --release
+          cargo test --release --locked
           rm -rf target
 
       # see https://github.com/cross-rs/cross
@@ -54,13 +54,13 @@ jobs:
             "x86_64-pc-windows-gnu"
           )
           for target in "${targets[@]}"; do
-            cross build --release --target $target
+            cross build --release --locked --target $target
           done
 
       # Build with MacOS images since Mac does not support cross by default
       - name: Build on macOS
         if: startsWith(matrix.os, 'macos')
-        run: cargo build --release --target aarch64-apple-darwin
+        run: cargo build --release --locked --target aarch64-apple-darwin
 
       - name: Archive Artifact To dist Folder
         run: bash scripts/publish.sh
