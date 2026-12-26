@@ -4,7 +4,7 @@ use std::process::Command;
 
 use anyhow::{anyhow, Context, Result};
 
-use super::kind::is_http_url;
+use super::kind::{is_http_url, restore_trailing_separator};
 
 /// Convert a git remote to a url that can be opened in a browser, like https://github.com/foo/bar.
 /// Returns `None` if the remote is not on a web host, such as a local path.
@@ -67,7 +67,7 @@ pub fn get_remote_url(dir: &Path) -> Result<String> {
     // Let git find the repository, so that subdirectories, worktrees and submodules also work.
     let output = Command::new("git")
         .arg("-C")
-        .arg(dir)
+        .arg(restore_trailing_separator(dir.as_os_str()).as_ref())
         .args(["remote", "get-url", "origin"])
         .output()
         .map_err(|e| match e.kind() {

@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
@@ -8,6 +9,18 @@ pub enum ParamKind {
     /// Absolute path of the directory to open
     FilePath(PathBuf),
     Url(String),
+}
+
+/// Restore a trailing backslash that was turned into a quote on Windows.
+///
+/// cmd and Windows PowerShell pass `"C:\foo bar\"` as is, and `\"` is then parsed as a literal quote.
+/// A quote is not allowed in a Windows path, so a valid path is never changed.
+pub fn restore_trailing_separator(value: &OsStr) -> Cow<'_, Path> {
+    match value.to_str().and_then(|v| v.strip_suffix('"')) {
+        // Do not just drop the quote: `C:` is the current directory on the drive, not its root.
+        Some(path) if cfg!(windows) => Cow::Owned(PathBuf::from(format!("{path}\\"))),
+        _ => Cow::Borrowed(Path::new(value)),
+    }
 }
 
 /// Resolve an existing path to the directory to open. For a file, that is the directory containing it.
@@ -44,16 +57,16 @@ pub fn is_http_url(value: &str) -> bool {
 
 /// Determine whether the value is an existing path or a url. An existing path takes precedence.
 pub fn determine(value: &OsStr) -> Result<ParamKind> {
-    let path = Path::new(value);
+    let path = restore_trailing_separator(value);
     if path.exists() {
-        return resolve_dir(path).map(ParamKind::FilePath);
+        return resolve_dir(&path).map(ParamKind::FilePath);
     }
 
     match value.to_str().map(str::trim) {
         Some(url) if is_http_url(url) => Ok(ParamKind::Url(url.to_string())),
         _ => Err(anyhow!(
             "Not an existing path or an http(s) URL: {}",
-            path.display()
+            Path::new(value).display()
         )),
     }
 }
@@ -79,6 +92,29 @@ mod tests {
             let kind = determine(OsStr::new(value)).unwrap();
             assert_eq!(kind, ParamKind::FilePath(expected), "{value}");
         }
+    }
+
+    #[test]
+    #[cfg(windows)]
+    fn test_determine_path_with_trailing_quote() {
+        let cases = [
+            ("src\"", root().join("src")),
+            (".\\src\"", root().join("src")),
+            // Not the current directory on the drive
+            ("C:\"", PathBuf::from("C:\\")),
+        ];
+        for (value, expected) in cases {
+            let kind = determine(OsStr::new(value)).unwrap();
+            assert_eq!(kind, ParamKind::FilePath(expected), "{value}");
+        }
+    }
+
+    #[test]
+    #[cfg(not(windows))]
+    fn test_trailing_quote_is_kept() {
+        // A quote is a valid character in a file name.
+        let value = OsStr::new("src\"");
+        assert_eq!(restore_trailing_separator(value), Path::new(value));
     }
 
     #[test]
@@ -126,6 +162,7 @@ mod tests {
             "https://foobar.com/a b",
             "https://foobar.com/a\nb",
             "https://foobar.com/\"--flag",
+            "https://foobar.com/\"",
         ] {
             assert!(determine(OsStr::new(value)).is_err(), "{value}");
         }
