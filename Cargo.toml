@@ -27,6 +27,8 @@ strum = "0.28"
 strum_macros = "0.28"
 
 [profile.release]
-opt-level = "s"
+opt-level = "z"
 lto = true
 codegen-units = 1
+panic = "abort"
+strip = true
