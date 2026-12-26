@@ -36,23 +36,28 @@ pub fn shell_open(target: &OsStr) -> Result<()> {
             null(),
             (COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE) as u32,
         );
+
         ShellExecuteExW(&mut info)
     };
+
     if succeeded == 0 {
         return Err(io::Error::last_os_error().into());
     }
+
     Ok(())
 }
 
 /// Convert to a null-terminated UTF-16 string.
 fn to_shell_file(target: &OsStr) -> Vec<u16> {
     let path = Path::new(target);
+
     // Without a trailing separator, the shell may run `foo.exe` next to the directory `foo`.
     let target = if path.is_dir() {
         path.join("").into_os_string()
     } else {
         target.to_os_string()
     };
+
     target.encode_wide().chain(once(0)).collect()
 }
 

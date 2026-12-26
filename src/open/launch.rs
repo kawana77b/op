@@ -28,9 +28,11 @@ fn run_opener(program: &str, target: &OsStr) -> Result<()> {
             ErrorKind::NotFound => anyhow!("{program} is not installed"),
             _ => e.into(),
         })?;
+
     if !status.success() {
         return Err(anyhow!("{program} failed ({status})"));
     }
+
     Ok(())
 }
 

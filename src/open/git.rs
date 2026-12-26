@@ -79,6 +79,7 @@ pub fn get_remote_url(dir: &Path) -> Result<String> {
         let stderr = String::from_utf8_lossy(&output.stderr);
         return Err(anyhow!("Failed to get remote url: {}", stderr.trim()));
     }
+
     let remote = String::from_utf8(output.stdout).context("Failed to get remote url")?;
     to_web_url(remote.trim())
         .ok_or_else(|| anyhow!("The remote `origin` cannot be opened in a browser"))
