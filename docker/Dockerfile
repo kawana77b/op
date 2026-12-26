@@ -1,4 +1,4 @@
-FROM rust:1.84.1-slim-bullseye
+FROM rust:1.100.1-slim-trixie
 
 # Create the user
 ARG USERNAME=vscode

@@ -1,0 +1,4 @@
+# The image bundled with cross 0.2.5 has an old mingw-w64 that lacks libsynchronization,
+# which recent Rust versions need to link.
+[target.x86_64-pc-windows-gnu]
+image = "ghcr.io/cross-rs/x86_64-pc-windows-gnu:main"
