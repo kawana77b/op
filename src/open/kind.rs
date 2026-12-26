@@ -19,9 +19,11 @@ fn resolve_dir(path: &Path) -> Result<PathBuf> {
     if full_path.is_dir() {
         return Ok(full_path);
     }
+
     let parent = full_path
         .parent()
         .ok_or_else(|| anyhow!("No parent directory: {}", full_path.display()))?;
+
     Ok(parent.to_path_buf())
 }
 
@@ -38,6 +40,7 @@ pub fn determine(value: &OsStr) -> Result<ParamKind> {
     if path.exists() {
         return resolve_dir(path).map(ParamKind::FilePath);
     }
+
     // Keep the url as typed, because `Uri` drops the fragment (#...).
     match value.to_str().map(str::trim) {
         Some(url) if is_http_url(url) => Ok(ParamKind::Url(url.to_string())),

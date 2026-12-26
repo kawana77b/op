@@ -28,6 +28,7 @@ fn to_web_url(remote: &str) -> Option<String> {
             ("https", authority, path)
         }
     };
+
     // Drop the user info: it may contain an access token.
     let host = authority.rsplit('@').next()?;
     let path = path.trim_matches('/');
@@ -57,6 +58,7 @@ pub fn get_remote_url(dir: &Path) -> Result<String> {
             ErrorKind::NotFound => anyhow!("git is not installed"),
             _ => e.into(),
         })?;
+
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         return Err(anyhow!("Failed to get remote url: {}", stderr.trim()));
