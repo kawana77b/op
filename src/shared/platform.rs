@@ -41,13 +41,13 @@ mod tests {
 
     #[test]
     fn test_os_ok() {
-        assert_eq!(Os::from_str("windows").unwrap().eq(&Os::Windows), true);
-        assert_eq!(Os::from_str("linux").unwrap().eq(&Os::Linux), true);
-        assert_eq!(Os::from_str("macos").unwrap().eq(&Os::MacOS), true);
+        assert!(Os::from_str("windows").unwrap().eq(&Os::Windows));
+        assert!(Os::from_str("linux").unwrap().eq(&Os::Linux));
+        assert!(Os::from_str("macos").unwrap().eq(&Os::MacOS));
     }
 
     #[test]
     fn test_os_not_supported_now() {
-        assert_eq!(Os::from_str("haiku").is_err(), true);
+        assert!(Os::from_str("haiku").is_err());
     }
 }

@@ -14,7 +14,7 @@ use crate::shared::platform::Platform;
 /// - If no arguments are given, it opens the current directory with the specified filer.
 /// - If a file path is given, the directory will be opened with the specified filer.
 #[derive(Parser, Debug)]
-#[command(version, verbatim_doc_comment)]
+#[command(version, verbatim_doc_comment, args_conflicts_with_subcommands = true)]
 struct Cli {
     #[command(subcommand)]
     cmd: Option<Commands>,
@@ -58,5 +58,24 @@ fn pre_run() -> Result<()> {
             );
             Err(e)
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_cli_args() {
+        for args in [
+            &["op"][..],
+            &["op", "src"],
+            &["op", "git"],
+            &["op", "git", "src"],
+        ] {
+            assert!(Cli::try_parse_from(args).is_ok(), "{args:?}");
+        }
+        // The path before the subcommand must not be silently ignored.
+        assert!(Cli::try_parse_from(["op", "src", "git"]).is_err());
     }
 }
