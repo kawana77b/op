@@ -1,55 +1,31 @@
-use anyhow::anyhow;
+use std::ffi::OsString;
+
 use anyhow::Result;
 use clap::{Parser, Subcommand};
 
 use crate::cmd::git;
 use crate::open::kind::{determine, ParamKind};
-use crate::open::launch::{Browser, File, Opener};
+use crate::open::launch::{Browser, File, Open};
 use crate::shared::platform::Platform;
-use crate::shared::shutil::cwd;
 
-struct CommandInfo {
-    name: Option<&'static str>,
-    about: &'static str,
-    long_about: Option<&'static str>,
-}
-
-struct CommandStructure {
-    root: CommandInfo,
-    git: CommandInfo,
-}
-
-const STRUCTURE: CommandStructure = CommandStructure {
-  root: CommandInfo{
-    name: None,
-    about: "Open the file path or web address in the prescribed file explorer or browser",
-    long_about: Some(r"Open the file path or web address in the prescribed file explorer or browser  
-
-- This command works only on Windows, Mac, and Linux.
-- If no arguments are given, it opens the current directory with the specified filer.
-- If a file path is given, the directory will be opened with the specified filer."
-)},
-git: CommandInfo{
-    name: Some("git"),
-    about: "Open the git remote repository in the current directory or the directory given as argument in a browser",
-    long_about: None
-  },
-};
-
+/// Open the file path or web address in the prescribed file explorer or browser
+///
+/// - This command works only on Windows, Mac, and Linux.
+/// - If no arguments are given, it opens the current directory with the specified filer.
+/// - If a file path is given, the directory will be opened with the specified filer.
 #[derive(Parser, Debug)]
-#[command(version, about = STRUCTURE.root.about, long_about = STRUCTURE.root.long_about)]
+#[command(version, verbatim_doc_comment)]
 struct Cli {
     #[command(subcommand)]
     cmd: Option<Commands>,
-    file: Option<String>,
+    /// File path or http(s) URL to open (defaults to the current directory)
+    #[arg(default_value = ".", hide_default_value = true)]
+    file: OsString,
 }
 
 #[derive(Subcommand, Clone, Debug)]
 enum Commands {
-    #[command(
-        name = STRUCTURE.git.name.unwrap(),
-        about = STRUCTURE.git.about,
-    )]
+    /// Open the git remote repository in the current directory or the directory given as argument in a browser
     Git(git::GitArgs),
 }
 
@@ -57,42 +33,18 @@ enum Commands {
 pub fn execute() -> Result<()> {
     pre_run()?;
     let cli = Cli::parse();
-    let result: Result<()> = match &cli.cmd {
-        Some(subcommand) => run_subcommand(subcommand),
-        _ => run(&cli),
+    let result = match &cli.cmd {
+        Some(Commands::Git(args)) => git::run(args),
+        None => run(&cli),
     };
-    match result {
-        Ok(v) => Ok(v),
-        Err(e) => {
-            eprintln!("Error: {}", e);
-            Err(e)
-        }
-    }
-}
-
-fn run_subcommand(subcommand: &Commands) -> Result<()> {
-    match subcommand {
-        Commands::Git(args) => git::run(args),
-    }
+    result.inspect_err(|e| eprintln!("Error: {e:#}"))
 }
 
 fn run(args: &Cli) -> Result<()> {
-    let arg = args.file.to_owned().or(cwd());
-    if arg.is_none() {
-        return Err(anyhow!("Argument parsing failed."));
-    }
-    let kind = determine(arg.unwrap().as_str());
-    if kind.is_none() {
-        return Err(anyhow!("Invalid argument value."));
-    }
-    let plat = Platform::get()?;
-    let opener = match kind.unwrap() {
-        ParamKind::FilePath(f) => Opener::File(File::new(f, plat)),
-        ParamKind::Url(u) => Opener::Browser(Browser::new(u, plat)),
-    };
-    match opener.open() {
-        Ok(_) => return Ok(()),
-        Err(e) => return Err(e),
+    let platform = Platform::get()?;
+    match determine(&args.file)? {
+        ParamKind::FilePath(path) => File::new(path, platform).open(),
+        ParamKind::Url(url) => Browser::new(url, platform).open(),
     }
 }
 

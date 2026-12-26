@@ -1,69 +1,96 @@
+use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
+use anyhow::{anyhow, Context, Result};
 use http::Uri;
-use regex::Regex;
 
-fn is_probably_url(value: &str) -> bool {
-    let re = Regex::new(r"^(https?://)?([\da-z\.-]+)\.([a-z\.]{2,6})([\/\w \.-]*)*\/?$").unwrap();
-    re.is_match(value)
-}
-
-#[derive(Debug)]
+#[derive(Debug, PartialEq)]
 pub enum ParamKind {
+    /// Absolute path of the directory to open
     FilePath(PathBuf),
-    Url(Uri),
+    Url(String),
 }
 
-fn resolve_file(value: &str) -> Option<ParamKind> {
-    let p = Path::new(value.trim());
-    if !p.exists() {
-        return None;
+/// Resolve an existing path to the directory to open. For a file, that is the directory containing it.
+fn resolve_dir(path: &Path) -> Result<PathBuf> {
+    // Make it absolute first: the parent of a bare file name like `foo.txt` is an empty path.
+    let full_path = std::path::absolute(path)
+        .with_context(|| format!("Failed to resolve path: {}", path.display()))?;
+    if full_path.is_dir() {
+        return Ok(full_path);
     }
-    let mut dir = Some(p);
-    if !p.is_dir() {
-        dir = p.parent();
-    }
-    let d = dir?;
-    if d.exists() {
-        let full_path = std::path::absolute(d).unwrap();
-        return Some(ParamKind::FilePath(full_path.to_owned()));
-    }
-    None
+    let parent = full_path
+        .parent()
+        .ok_or_else(|| anyhow!("No parent directory: {}", full_path.display()))?;
+    Ok(parent.to_path_buf())
 }
 
-fn resolve_url(value: &str) -> Option<ParamKind> {
-    if !is_probably_url(value) {
-        return None;
-    }
-    let uri = value.trim().parse::<Uri>().ok()?;
-    let scheme = uri.scheme_str()?;
-    if scheme == "http" || scheme == "https" {
-        return Some(ParamKind::Url(uri));
-    }
-    None
+fn is_http_url(value: &str) -> bool {
+    value.parse::<Uri>().is_ok_and(|uri| {
+        uri.scheme_str()
+            .is_some_and(|s| s.eq_ignore_ascii_case("http") || s.eq_ignore_ascii_case("https"))
+    })
 }
 
-/// Identifies the type from the value and returns a type enumeration value wrapped in a dedicated value.
-pub fn determine(value: &str) -> Option<ParamKind> {
-    let f = resolve_file(value);
-    if f.is_some() {
-        return f;
+/// Determine whether the value is an existing path or a url. An existing path takes precedence.
+pub fn determine(value: &OsStr) -> Result<ParamKind> {
+    let path = Path::new(value);
+    if path.exists() {
+        return resolve_dir(path).map(ParamKind::FilePath);
     }
-    let u = resolve_url(value);
-    if u.is_some() {
-        return u;
+    // Keep the url as typed, because `Uri` drops the fragment (#...).
+    match value.to_str().map(str::trim) {
+        Some(url) if is_http_url(url) => Ok(ParamKind::Url(url.to_string())),
+        _ => Err(anyhow!(
+            "Not an existing path or an http(s) URL: {}",
+            path.display()
+        )),
     }
-    None
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    // `cargo test` runs in the package root, so relative paths are resolved from there.
+    fn root() -> PathBuf {
+        std::env::current_dir().unwrap()
+    }
+
     #[test]
-    fn test_resolve_file() {
-        print!("{:?}", resolve_url("https://foobar.com"));
-        assert_eq!(resolve_file("./").is_none(), false);
-        assert_eq!(resolve_url("https://foobar.com").is_none(), false);
+    fn test_determine_path() {
+        let cases = [
+            (".", root()),
+            ("src", root().join("src")),
+            ("Cargo.toml", root()),
+            ("src/main.rs", root().join("src")),
+        ];
+        for (value, expected) in cases {
+            let kind = determine(OsStr::new(value)).unwrap();
+            assert_eq!(kind, ParamKind::FilePath(expected), "{value}");
+        }
+    }
+
+    #[test]
+    fn test_determine_url() {
+        for url in [
+            "https://foobar.com",
+            "HTTPS://foobar.com",
+            "https://foobar.com/search?q=rust&hl=ja",
+            "https://foobar.com/docs#section",
+            "https://foobar.photography/",
+            "http://localhost:3000",
+            "http://127.0.0.1:8080/foo",
+        ] {
+            let kind = determine(OsStr::new(url)).unwrap();
+            assert_eq!(kind, ParamKind::Url(url.to_string()));
+        }
+    }
+
+    #[test]
+    fn test_determine_invalid() {
+        for value in ["", "no-such-file", "foobar.com", "ftp://foobar.com"] {
+            assert!(determine(OsStr::new(value)).is_err(), "{value}");
+        }
     }
 }
