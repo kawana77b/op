@@ -1,0 +1,15 @@
+The op uses some third party libraries under their own license terms.
+{{#each licenses}}
+{{#if (ne used_by.[0].crate.name "kawana77b-op")}}
+
+====================
+{{{name}}} ({{{id}}})
+
+Used by:
+{{#each used_by}}
+  {{{crate.name}}} {{{crate.version}}}{{#if crate.repository}} - {{{crate.repository}}}{{/if}}
+{{/each}}
+--------------------
+{{{text}}}
+{{/if}}
+{{/each}}

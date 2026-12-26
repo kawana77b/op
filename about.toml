@@ -1,0 +1,33 @@
+# Configuration for cargo-about, which generates CREDITS (run `just credits`)
+# https://embarkstudios.github.io/cargo-about/cli/generate/config.html
+
+# Accepted licenses, in order of preference.
+# Generation fails if a dependency cannot satisfy any of these.
+accepted = ["MIT", "Apache-2.0", "Unicode-3.0"]
+
+# Only include crates used by the released targets (see .github/workflows/release.yml)
+targets = [
+  "x86_64-unknown-linux-gnu",
+  "x86_64-unknown-linux-musl",
+  "aarch64-unknown-linux-musl",
+  "x86_64-pc-windows-gnu",
+  "aarch64-apple-darwin",
+]
+
+ignore-dev-dependencies = true
+
+# These crates name their license file in lowercase, which cargo-about does not detect.
+# Without this, a generic text lacking the copyright holder would be used instead.
+[windows-link.clarify]
+license = "MIT"
+[[windows-link.clarify.files]]
+path = "license-mit"
+license = "MIT"
+checksum = "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+
+[windows-sys.clarify]
+license = "MIT"
+[[windows-sys.clarify.files]]
+path = "license-mit"
+license = "MIT"
+checksum = "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
