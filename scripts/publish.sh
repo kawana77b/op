@@ -27,7 +27,7 @@ for dir in */; do
     mkdir -p "$target_dir"
     
     cp "$binary_path" "$target_dir/"
-    cp "${ROOT_DIR}/README.md" "${ROOT_DIR}/CREDITS" "$target_dir/"
+    cp "${ROOT_DIR}/README.md" "${ROOT_DIR}/LICENSE" "${ROOT_DIR}/CREDITS" "$target_dir/"
 done
 
 # Archive each target folder

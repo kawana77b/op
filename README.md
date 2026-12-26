@@ -54,3 +54,9 @@ Open the remote repository in the git project in the prescribed browser:
 ```bash
 op git
 ```
+
+A directory in the git project can also be specified:
+
+```bash
+op git ./foo/bar
+```

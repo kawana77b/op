@@ -1,9 +1,9 @@
 use std::str::FromStr;
 
 use anyhow::Result;
-use strum_macros::{Display, EnumString};
+use strum_macros::EnumString;
 
-#[derive(PartialEq, EnumString, Display)]
+#[derive(PartialEq, EnumString)]
 pub enum Os {
     #[strum(serialize = "windows")]
     Windows,
@@ -11,16 +11,6 @@ pub enum Os {
     Linux,
     #[strum(serialize = "macos")]
     MacOS,
-}
-
-impl Os {
-    /// Get the PATH separator for the current platform.
-    pub fn path_sep(&self) -> &'static str {
-        match self {
-            Os::Windows => ";",
-            _ => ":",
-        }
-    }
 }
 
 pub struct Platform {
@@ -51,21 +41,13 @@ mod tests {
 
     #[test]
     fn test_os_ok() {
-        assert_eq!(Os::from_str("windows").unwrap().eq(&Os::Windows), true);
-        assert_eq!(Os::from_str("linux").unwrap().eq(&Os::Linux), true);
-        assert_eq!(Os::from_str("macos").unwrap().eq(&Os::MacOS), true);
-
-        assert_eq!(Os::Windows.to_string().as_str(), "windows");
-    }
-
-    #[test]
-    fn test_path_sep() {
-        assert_eq!(Os::Windows.path_sep(), ";");
-        assert_eq!(Os::Linux.path_sep(), ":");
+        assert!(Os::from_str("windows").unwrap().eq(&Os::Windows));
+        assert!(Os::from_str("linux").unwrap().eq(&Os::Linux));
+        assert!(Os::from_str("macos").unwrap().eq(&Os::MacOS));
     }
 
     #[test]
     fn test_os_not_supported_now() {
-        assert_eq!(Os::from_str("haiku").is_err(), true);
+        assert!(Os::from_str("haiku").is_err());
     }
 }
